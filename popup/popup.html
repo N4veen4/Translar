@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LinguaFlow Settings</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo-area">
+        <div class="logo-icon">L</div>
+        <h1 class="logo-title">LinguaFlow</h1>
+      </div>
+      <p class="tagline">Instant translator & definition tool</p>
+    </header>
+
+    <!-- Settings Card -->
+    <main class="settings-form">
+      <!-- Default Mode Segmented Toggle -->
+      <div class="setting-group">
+        <label class="setting-label">Default Action Mode</label>
+        <div class="segmented-control" id="mode-selector" role="radiogroup" aria-label="Default mode selection">
+          <button type="button" class="segment-btn active" data-value="translate" role="radio" aria-checked="true" tabindex="0">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m5 8 6 6 6-6"/>
+              <path d="m4 14 6-6 8 8"/>
+            </svg>
+            Translate
+          </button>
+          <button type="button" class="segment-btn" data-value="meaning" role="radio" aria-checked="false" tabindex="0">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+              <path d="M6 6h10"/>
+              <path d="M6 10h10"/>
+            </svg>
+            Meaning
+          </button>
+          <div class="slider-background"></div>
+        </div>
+      </div>
+
+      <!-- Target Language Selector -->
+      <div class="setting-group">
+        <label for="target-language-select" class="setting-label">Target Translation Language</label>
+        <div class="select-wrapper">
+          <select id="target-language-select" aria-label="Select target language">
+            <!-- Populated dynamically via popup.js -->
+          </select>
+          <div class="select-arrow">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Theme Selector -->
+      <div class="setting-group">
+        <label class="setting-label">Theme</label>
+        <div class="segmented-control theme-control" id="theme-selector" role="radiogroup" aria-label="Theme selection">
+          <button type="button" class="segment-btn" data-value="system" role="radio" aria-checked="false" tabindex="0">System</button>
+          <button type="button" class="segment-btn" data-value="light" role="radio" aria-checked="false" tabindex="0">Light</button>
+          <button type="button" class="segment-btn" data-value="dark" role="radio" aria-checked="false" tabindex="0">Dark</button>
+          <div class="slider-background"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer Status -->
+    <footer class="footer">
+      <span class="version">Version 1.0.0</span>
+      <span class="status-msg" id="status-message">
+        <span class="dot"></span> Saved and Synced
+      </span>
+    </footer>
+  </div>
+
+  <!-- Loading scripts in dependency order -->
+  <script src="../utils/constants.js"></script>
+  <script src="../services/storageService.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
