@@ -8,44 +8,45 @@ const FloatingUIManager = (() => {
   let shadow = null;
   let buttonEl = null;
   let cardEl = null;
+  let onLanguageChangeListener = null;
 
   // CSS Styles to inject inside the Shadow DOM (complete style isolation)
   const shadowStyles = `
     :host {
-      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --transition-fast: 0.15s ease-out;
       
       /* Theme values default to Light */
       --bg-card: #ffffff;
-      --bg-hover: #f8fafc;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --border-color: #e2e8f0;
+      --bg-mid: #ffffff;
+      --bg-hover: #f1f5f9;
+      --text-main: #000000;
+      --text-muted: #4b5563;
+      --border-color: #cbd5e1;
       --success-green: #10b981;
-      --primary-color: #4f46e5;
-      --primary-gradient: linear-gradient(135deg, #4f46e5, #7c3aed);
-      --shadow-elevation: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      --primary-color: #0f172a;
+      --shadow-elevation: 0 6px 20px rgba(0, 0, 0, 0.08);
     }
 
     .dark-mode {
-      --bg-card: #1e293b;
-      --bg-hover: #334155;
-      --text-main: #f8fafc;
-      --text-muted: #cbd5e1;
-      --border-color: #334155;
-      --shadow-elevation: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+      --bg-card: #0b0f19;
+      --bg-mid: #0b0f19;
+      --bg-hover: #1e293b;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --border-color: #1e293b;
+      --shadow-elevation: 0 6px 20px rgba(0, 0, 0, 0.4);
     }
 
     /* Floating Button */
     .floating-btn {
       position: absolute;
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      background: var(--primary-gradient);
-      color: #ffffff;
-      border: none;
-      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -63,27 +64,22 @@ const FloatingUIManager = (() => {
 
     .floating-btn:hover {
       transform: scale(1.1);
-      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.5);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
     }
 
     .floating-btn svg {
       width: 18px;
       height: 18px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
 
     /* Result Card styling */
     .result-card {
       position: absolute;
-      width: 290px;
-      max-height: 250px;
-      background-color: var(--bg-card);
+      width: 260px;
+      max-height: 220px;
+      background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-mid) 50%, var(--bg-hover) 100%);
       border: 1px solid var(--border-color);
-      border-radius: 12px;
+      border-radius: 10px;
       box-shadow: var(--shadow-elevation);
       z-index: 1000000000;
       font-family: var(--font-sans);
@@ -94,6 +90,7 @@ const FloatingUIManager = (() => {
       transform: translateY(10px) scale(0.95);
       opacity: 0;
       pointer-events: none;
+      cursor: move; /* Drag anywhere on card borders/padding */
     }
 
     .result-card.show {
@@ -104,14 +101,15 @@ const FloatingUIManager = (() => {
 
     /* Card Content Area */
     .card-body {
-      padding: 16px;
+      padding: 14px;
       overflow-y: auto;
-      font-size: 13.5px;
-      line-height: 1.6;
+      font-size: 13px;
+      line-height: 1.55;
       color: var(--text-main);
       white-space: pre-line;
       flex-grow: 1;
-      max-height: 180px;
+      max-height: 150px;
+      cursor: text; /* Normal text selection cursor */
     }
 
     /* Scrollbar Styling inside card */
@@ -129,48 +127,95 @@ const FloatingUIManager = (() => {
     /* Card Footer Panel */
     .card-footer {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       align-items: center;
-      padding: 10px 14px;
-      background-color: var(--bg-hover);
-      border-top: 1px solid var(--border-color);
-      gap: 10px;
+      padding: 6px 12px;
+      background-color: transparent; /* Seamless merge */
+      border-top: none; /* Seamless merge */
+      gap: 6px;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-select-wrapper {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .lang-text-btn {
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 24px;
+      font-family: var(--font-sans);
+      transition: color var(--transition-fast);
+    }
+
+    .lang-select-wrapper:hover .lang-text-btn {
+      background-color: transparent;
+      color: var(--text-main);
+    }
+
+    .lang-select-btn {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0; /* Invisible select overlaying the button */
+      cursor: pointer;
     }
 
     .action-btn {
-      background: none;
-      border: 1px solid var(--border-color);
-      padding: 6px 10px;
-      font-size: 11.5px;
+      background: transparent;
+      border: none;
+      padding: 4px;
+      font-size: 11px;
       font-weight: 600;
-      border-radius: 6px;
       cursor: pointer;
       color: var(--text-muted);
-      transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+      transition: color var(--transition-fast);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
     }
 
     .action-btn:focus-visible {
-      outline: 2px solid var(--primary-color);
+      outline: 2px solid var(--border-color);
     }
 
     .action-btn:hover {
-      background-color: var(--bg-card);
+      background-color: transparent;
       color: var(--text-main);
-      border-color: var(--text-muted);
     }
 
     .action-btn.copy-btn.copied {
-      background-color: var(--success-green);
-      color: #ffffff;
-      border-color: var(--success-green);
+      background-color: transparent;
+      color: var(--success-green);
     }
 
     .action-btn svg {
-      width: 13px;
-      height: 13px;
+      width: 12px;
+      height: 12px;
       fill: none;
       stroke: currentColor;
       stroke-width: 2;
@@ -188,7 +233,7 @@ const FloatingUIManager = (() => {
     // Create the Shadow DOM Host Element
     host = document.createElement('div');
     host.id = 'linguaflow-ui-root';
-    
+
     // Inject root container resetting styles locally
     host.style.position = 'absolute';
     host.style.top = '0';
@@ -199,7 +244,7 @@ const FloatingUIManager = (() => {
     host.style.border = 'none';
     host.style.margin = '0';
     host.style.padding = '0';
-    
+
     document.body.appendChild(host);
 
     // Create open Shadow Root
@@ -215,10 +260,7 @@ const FloatingUIManager = (() => {
     buttonEl.className = 'floating-btn';
     buttonEl.setAttribute('aria-label', 'Translate selected text');
     buttonEl.innerHTML = `
-      <svg viewBox="0 0 24 24">
-        <path d="m5 8 6 6 6-6"/>
-        <path d="m4 14 6-6 8 8"/>
-      </svg>
+      <img src="${chrome.runtime.getURL('Logos/Transla_Logo.png')}" alt="T" style="width: 20px; height: 20px; object-fit: contain; display: block;" />
     `;
     shadow.appendChild(buttonEl);
 
@@ -230,17 +272,35 @@ const FloatingUIManager = (() => {
     cardEl.innerHTML = `
       <div class="card-body" id="lf-body" tabindex="0"></div>
       <div class="card-footer">
-        <button type="button" class="action-btn copy-btn" id="lf-copy-btn">
-          <svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-          <span>Copy</span>
-        </button>
-        <button type="button" class="action-btn close-btn" id="lf-close-btn">
-          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          <span>Close</span>
-        </button>
+        <div class="footer-left">
+          <div class="lang-select-wrapper" title="Change target language">
+            <button type="button" class="lang-text-btn">Lan</button>
+            <select id="lf-lang-select" class="lang-select-btn">
+            </select>
+          </div>
+        </div>
+        <div class="footer-right">
+          <button type="button" class="action-btn copy-btn" id="lf-copy-btn" title="Copy">
+            <svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          </button>
+          <button type="button" class="action-btn close-btn" id="lf-close-btn" title="Close">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
       </div>
     `;
     shadow.appendChild(cardEl);
+
+    // Populate languages dropdown dynamically
+    const langSelect = cardEl.querySelector('#lf-lang-select');
+    if (langSelect && typeof LinguaFlow !== 'undefined' && LinguaFlow.SUPPORTED_LANGUAGES) {
+      LinguaFlow.SUPPORTED_LANGUAGES.forEach(lang => {
+        const opt = document.createElement('option');
+        opt.value = lang.code;
+        opt.textContent = `${lang.code.toUpperCase()} - ${lang.name}`;
+        langSelect.appendChild(opt);
+      });
+    }
   }
 
   return {
@@ -281,48 +341,106 @@ const FloatingUIManager = (() => {
     /**
      * Renders translation or meaning inside the floating result card
      */
-    showCard(coords, content, theme, onCopyCallback, onCloseCallback) {
+    showCard(coords, content, theme, currentLang, cardColorStyle, onCopyCallback, onCloseCallback) {
       init();
       this.hideButton();
 
       const bodyEl = shadow.getElementById('lf-body');
       const copyBtn = shadow.getElementById('lf-copy-btn');
       const closeBtn = shadow.getElementById('lf-close-btn');
+      const langSelect = shadow.getElementById('lf-lang-select');
 
       // Set text content
       bodyEl.textContent = content;
 
-      // Apply theme CSS variable classes
-      const isDark = theme === 'dark' || 
-        (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      cardEl.classList.toggle('dark-mode', isDark);
-
-      // Position the card below selection center, or at the selection endpoint
-      let cardX = coords.left;
-      let cardY = coords.y + 8;
-
-      // Bound checking: prevent card from going off screen to the right
-      const cardWidth = 290;
-      const viewportWidth = window.innerWidth;
-      if (cardX + cardWidth > viewportWidth) {
-        cardX = Math.max(10, viewportWidth - cardWidth - 20) + window.scrollX;
+      // Set language select dropdown value if provided
+      if (langSelect && currentLang) {
+        langSelect.value = currentLang;
+        langSelect.onchange = (e) => {
+          const newLang = e.target.value;
+          if (onLanguageChangeListener) {
+            onLanguageChangeListener(newLang);
+          }
+        };
       }
 
-      cardEl.style.left = `${cardX}px`;
-      cardEl.style.top = `${cardY}px`;
+      // Apply theme CSS variable classes
+      const isDark = theme === 'dark' ||
+        (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      
+      let isCardDark = isDark;
+      if (cardColorStyle === 'dark') {
+        isCardDark = true;
+      } else if (cardColorStyle === 'light') {
+        isCardDark = false;
+      }
+      cardEl.classList.toggle('dark-mode', isCardDark);
+
+      // Position the card below selection center, or at the selection endpoint
+      if (coords) {
+        let cardX = coords.left;
+        let cardY = coords.y + 8;
+
+        // Bound checking: prevent card from going off screen to the right
+        const cardWidth = 290;
+        const viewportWidth = window.innerWidth;
+        if (cardX + cardWidth > viewportWidth) {
+          cardX = Math.max(10, viewportWidth - cardWidth - 20) + window.scrollX;
+        }
+
+        cardEl.style.left = `${cardX}px`;
+        cardEl.style.top = `${cardY}px`;
+      }
+
+      // Setup dragging behavior on the card itself
+      if (cardEl) {
+        let isDragging = false;
+        let startX, startY, initialX, initialY;
+
+        cardEl.onmousedown = (e) => {
+          // Ignore dragging if they clicked an interactive element or the scrollable/selectable text body
+          if (e.target.closest('button') || e.target.closest('select') || e.target.closest('.card-body')) {
+            return;
+          }
+
+          isDragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          initialX = parseInt(cardEl.style.left) || 0;
+          initialY = parseInt(cardEl.style.top) || 0;
+          
+          e.preventDefault();
+
+          const handleMouseMove = (moveEvent) => {
+            if (!isDragging) return;
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            cardEl.style.left = `${initialX + dx}px`;
+            cardEl.style.top = `${initialY + dy}px`;
+          };
+
+          const handleMouseUp = () => {
+            isDragging = false;
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+          };
+
+          document.addEventListener('mousemove', handleMouseMove);
+          document.addEventListener('mouseup', handleMouseUp);
+        };
+      }
 
       // Copy Action handler
       copyBtn.onclick = () => {
         navigator.clipboard.writeText(content).then(() => {
-          const btnText = copyBtn.querySelector('span');
           copyBtn.classList.add('copied');
-          btnText.textContent = 'Copied!';
-          
+          copyBtn.setAttribute('title', 'Copied!');
+
           if (onCopyCallback) onCopyCallback();
 
           setTimeout(() => {
             copyBtn.classList.remove('copied');
-            btnText.textContent = 'Copy';
+            copyBtn.setAttribute('title', 'Copy');
           }, 1500);
         });
       };
@@ -332,7 +450,7 @@ const FloatingUIManager = (() => {
         this.hideCard();
         if (onCloseCallback) onCloseCallback();
       };
-      
+
       closeBtn.onclick = handleClose;
 
       // Trigger show animation
@@ -363,11 +481,18 @@ const FloatingUIManager = (() => {
      */
     isClickInside(event) {
       if (!host) return false;
-      
+
       // Since it's inside Shadow DOM, event.target is usually the host element.
       // We check composedPath to traverse the tree path of the event click.
       const path = event.composedPath();
       return path.includes(host);
+    },
+
+    /**
+     * Register callback for language change events
+     */
+    onLanguageChange(callback) {
+      onLanguageChangeListener = callback;
     }
   };
 })();

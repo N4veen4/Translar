@@ -16,7 +16,9 @@ const StorageService = {
         resolve({
           targetLanguage: LinguaFlow.DEFAULT_SETTINGS.TARGET_LANGUAGE,
           defaultMode: LinguaFlow.DEFAULT_SETTINGS.DEFAULT_MODE,
-          theme: LinguaFlow.DEFAULT_SETTINGS.THEME
+          theme: LinguaFlow.DEFAULT_SETTINGS.THEME,
+          pinCard: LinguaFlow.DEFAULT_SETTINGS.PIN_CARD,
+          cardColorStyle: LinguaFlow.DEFAULT_SETTINGS.CARD_COLOR_STYLE
         });
         return;
       }
@@ -24,12 +26,16 @@ const StorageService = {
       chrome.storage.sync.get([
         LinguaFlow.STORAGE_KEYS.TARGET_LANGUAGE,
         LinguaFlow.STORAGE_KEYS.DEFAULT_MODE,
-        LinguaFlow.STORAGE_KEYS.THEME
+        LinguaFlow.STORAGE_KEYS.THEME,
+        LinguaFlow.STORAGE_KEYS.PIN_CARD,
+        LinguaFlow.STORAGE_KEYS.CARD_COLOR_STYLE
       ], (result) => {
         resolve({
           targetLanguage: result[LinguaFlow.STORAGE_KEYS.TARGET_LANGUAGE] || LinguaFlow.DEFAULT_SETTINGS.TARGET_LANGUAGE,
           defaultMode: result[LinguaFlow.STORAGE_KEYS.DEFAULT_MODE] || LinguaFlow.DEFAULT_SETTINGS.DEFAULT_MODE,
-          theme: result[LinguaFlow.STORAGE_KEYS.THEME] || LinguaFlow.DEFAULT_SETTINGS.THEME
+          theme: result[LinguaFlow.STORAGE_KEYS.THEME] || LinguaFlow.DEFAULT_SETTINGS.THEME,
+          pinCard: result[LinguaFlow.STORAGE_KEYS.PIN_CARD] !== undefined ? result[LinguaFlow.STORAGE_KEYS.PIN_CARD] : LinguaFlow.DEFAULT_SETTINGS.PIN_CARD,
+          cardColorStyle: result[LinguaFlow.STORAGE_KEYS.CARD_COLOR_STYLE] || LinguaFlow.DEFAULT_SETTINGS.CARD_COLOR_STYLE
         });
       });
     });

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "LinguaFlow",
+  "name": "Transla",
   "version": "1.0.0",
   "description": "A lightweight Chrome Extension that helps users instantly understand selected text.",
   "icons": {
@@ -41,5 +41,16 @@
   "host_permissions": [
     "https://translate.googleapis.com/*",
     "https://api.dictionaryapi.dev/*"
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "Logos/Transla_Logo.png"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
   ]
 }

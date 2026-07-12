@@ -11,3 +11,6 @@ desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
+# Private learning notes — NOT for GitHub
+_my_notes/

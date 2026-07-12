@@ -70,9 +70,10 @@
     const mode = activeSettings.defaultMode;
     const targetLanguage = activeSettings.targetLanguage;
     const theme = activeSettings.theme;
+    const cardColorStyle = activeSettings.cardColorStyle;
 
     // Show loading state inside the card instantly at selection place
-    FloatingUIManager.showCard(selectionCoords, 'Loading results...', theme);
+    FloatingUIManager.showCard(selectionCoords, 'Loading results...', theme, targetLanguage, cardColorStyle);
 
     if (mode === LinguaFlow.MODES.TRANSLATE) {
       // Send translation request to Background Service Worker
@@ -80,14 +81,14 @@
         { action: 'translate', text: selectedText, targetLanguage: targetLanguage },
         (response) => {
           if (chrome.runtime.lastError) {
-            FloatingUIManager.showCard(selectionCoords, `Communication Error: ${chrome.runtime.lastError.message}`, theme);
+            FloatingUIManager.showCard(selectionCoords, `Communication Error: ${chrome.runtime.lastError.message}`, theme, targetLanguage, cardColorStyle);
             return;
           }
           
           if (response && response.success) {
-            FloatingUIManager.showCard(selectionCoords, response.data, theme);
+            FloatingUIManager.showCard(selectionCoords, response.data, theme, targetLanguage, cardColorStyle);
           } else {
-            FloatingUIManager.showCard(selectionCoords, `Translation Error: ${response?.error || 'Unknown error'}`, theme);
+            FloatingUIManager.showCard(selectionCoords, `Translation Error: ${response?.error || 'Unknown error'}`, theme, targetLanguage, cardColorStyle);
           }
         }
       );
@@ -97,14 +98,14 @@
         { action: 'meaning', text: selectedText },
         (response) => {
           if (chrome.runtime.lastError) {
-            FloatingUIManager.showCard(selectionCoords, `Communication Error: ${chrome.runtime.lastError.message}`, theme);
+            FloatingUIManager.showCard(selectionCoords, `Communication Error: ${chrome.runtime.lastError.message}`, theme, targetLanguage, cardColorStyle);
             return;
           }
           
           if (response && response.success) {
-            FloatingUIManager.showCard(selectionCoords, response.data, theme);
+            FloatingUIManager.showCard(selectionCoords, response.data, theme, targetLanguage, cardColorStyle);
           } else {
-            FloatingUIManager.showCard(selectionCoords, `Lookup Error: ${response?.error || 'Unknown error'}`, theme);
+            FloatingUIManager.showCard(selectionCoords, `Lookup Error: ${response?.error || 'Unknown error'}`, theme, targetLanguage, cardColorStyle);
           }
         }
       );
@@ -121,7 +122,9 @@
 
     // Clicked completely outside the extension components: hide all widgets
     FloatingUIManager.hideButton();
-    FloatingUIManager.hideCard();
+    if (!activeSettings || !activeSettings.pinCard) {
+      FloatingUIManager.hideCard();
+    }
   }
 
   /**
@@ -140,6 +143,42 @@
   function handleScroll() {
     FloatingUIManager.hideButton();
   }
+
+  // Set up language change handler from floating card
+  FloatingUIManager.onLanguageChange(async (newLang) => {
+    if (!activeSettings) {
+      await refreshSettings();
+    }
+    
+    // 1. Update local settings
+    activeSettings.targetLanguage = newLang;
+    
+    // 2. Save settings to storage
+    await StorageService.setSetting(LinguaFlow.STORAGE_KEYS.TARGET_LANGUAGE, newLang);
+    
+    // 3. Re-run translation
+    if (selectedText) {
+      const theme = activeSettings.theme;
+      const cardColorStyle = activeSettings.cardColorStyle;
+      FloatingUIManager.showCard(null, 'Loading results...', theme, newLang, cardColorStyle);
+      
+      chrome.runtime.sendMessage(
+        { action: 'translate', text: selectedText, targetLanguage: newLang },
+        (response) => {
+          if (chrome.runtime.lastError) {
+            FloatingUIManager.showCard(null, `Communication Error: ${chrome.runtime.lastError.message}`, theme, newLang, cardColorStyle);
+            return;
+          }
+          
+          if (response && response.success) {
+            FloatingUIManager.showCard(null, response.data, theme, newLang, cardColorStyle);
+          } else {
+            FloatingUIManager.showCard(null, `Translation Error: ${response?.error || 'Unknown error'}`, theme, newLang, cardColorStyle);
+          }
+        }
+      );
+    }
+  });
 
   // Register events on document scope
   document.addEventListener('mouseup', handleSelectionChange);

@@ -21,7 +21,9 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.storage.sync.get([
     LinguaFlow.STORAGE_KEYS.TARGET_LANGUAGE,
     LinguaFlow.STORAGE_KEYS.DEFAULT_MODE,
-    LinguaFlow.STORAGE_KEYS.THEME
+    LinguaFlow.STORAGE_KEYS.THEME,
+    LinguaFlow.STORAGE_KEYS.PIN_CARD,
+    LinguaFlow.STORAGE_KEYS.CARD_COLOR_STYLE
   ], (result) => {
     const defaultSettings = {};
     
@@ -33,6 +35,12 @@ chrome.runtime.onInstalled.addListener(() => {
     }
     if (!result[LinguaFlow.STORAGE_KEYS.THEME]) {
       defaultSettings[LinguaFlow.STORAGE_KEYS.THEME] = LinguaFlow.DEFAULT_SETTINGS.THEME;
+    }
+    if (result[LinguaFlow.STORAGE_KEYS.PIN_CARD] === undefined) {
+      defaultSettings[LinguaFlow.STORAGE_KEYS.PIN_CARD] = LinguaFlow.DEFAULT_SETTINGS.PIN_CARD;
+    }
+    if (!result[LinguaFlow.STORAGE_KEYS.CARD_COLOR_STYLE]) {
+      defaultSettings[LinguaFlow.STORAGE_KEYS.CARD_COLOR_STYLE] = LinguaFlow.DEFAULT_SETTINGS.CARD_COLOR_STYLE;
     }
     
     if (Object.keys(defaultSettings).length > 0) {

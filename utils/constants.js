@@ -11,12 +11,16 @@ const LinguaFlow = {
   STORAGE_KEYS: {
     TARGET_LANGUAGE: 'linguaflow_target_lang',
     DEFAULT_MODE: 'linguaflow_default_mode',
-    THEME: 'linguaflow_theme'
+    THEME: 'linguaflow_theme',
+    PIN_CARD: 'linguaflow_pin_card',
+    CARD_COLOR_STYLE: 'linguaflow_card_color_style'
   },
   DEFAULT_SETTINGS: {
     TARGET_LANGUAGE: 'es', // Default target language: Spanish
     DEFAULT_MODE: 'translate', // Default action mode
-    THEME: 'system' // Theme selection: system, light, dark
+    THEME: 'dark', // Keep default as dark
+    PIN_CARD: false,
+    CARD_COLOR_STYLE: 'dark'
   },
   SUPPORTED_LANGUAGES: [
     { code: 'en', name: 'English' },

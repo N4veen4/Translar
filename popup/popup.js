@@ -7,7 +7,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Select DOM elements
   const languageSelect = document.getElementById('target-language-select');
   const modeSelector = document.getElementById('mode-selector');
-  const themeSelector = document.getElementById('theme-selector');
+  const themeToggle = document.getElementById('theme-toggle');
+  const cardStyleToggle = document.getElementById('card-style-toggle');
+  const pinCardToggle = document.getElementById('pin-card-toggle');
   const statusMessage = document.getElementById('status-message');
 
   let statusTimeout = null;
@@ -28,9 +30,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Set initial target language selection value
     languageSelect.value = settings.targetLanguage;
 
-    // Set active states on segmented buttons
+    // Set active states on segmented buttons and custom selectors
     setSegmentActive(modeSelector, settings.defaultMode);
-    setSegmentActive(themeSelector, settings.theme);
+    setThemeToggleActive(settings.theme);
+    setCardStyleToggleActive(settings.cardColorStyle);
+    setPinActive(settings.pinCard);
 
     // Apply the correct theme to the popup document
     applyTheme(settings.theme);
@@ -74,6 +78,41 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   /**
+   * Set the active state on the Neumorphic Theme toggle button
+   * @param {string} theme - 'light' or 'dark'
+   */
+  function setThemeToggleActive(theme) {
+    if (themeToggle) {
+      const isLight = theme === 'light';
+      themeToggle.classList.toggle('light-mode', isLight);
+      themeToggle.setAttribute('aria-pressed', isLight ? 'true' : 'false');
+    }
+  }
+
+  /**
+   * Set the active state on the Card Style toggle button
+   * @param {string} cardColorStyle - 'light' or 'dark'
+   */
+  function setCardStyleToggleActive(cardColorStyle) {
+    if (cardStyleToggle) {
+      const isWhiteCard = cardColorStyle === 'light';
+      cardStyleToggle.classList.toggle('white-card', isWhiteCard);
+      cardStyleToggle.setAttribute('aria-pressed', isWhiteCard ? 'true' : 'false');
+    }
+  }
+
+  /**
+   * Set the active state on the Pin Card toggle button
+   * @param {boolean} active 
+   */
+  function setPinActive(active) {
+    if (pinCardToggle) {
+      pinCardToggle.classList.toggle('active', active);
+      pinCardToggle.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+  }
+
+  /**
    * Adjust the popup color scheme based on user settings
    * @param {string} theme - 'system', 'light', or 'dark'
    */
@@ -112,25 +151,39 @@ document.addEventListener('DOMContentLoaded', async () => {
       showSavedFeedback();
     });
 
-    // Theme selector click handler
-    themeSelector.addEventListener('click', (e) => {
-      const btn = e.target.closest('.segment-btn');
-      if (!btn) return;
+    // Neumorphic Theme toggle click handler
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        const isCurrentlyLight = themeToggle.classList.contains('light-mode');
+        const newTheme = isCurrentlyLight ? 'dark' : 'light';
+        setThemeToggleActive(newTheme);
+        applyTheme(newTheme);
+        StorageService.setSetting(LinguaFlow.STORAGE_KEYS.THEME, newTheme);
+        showSavedFeedback();
+      });
+    }
 
-      const newTheme = btn.getAttribute('data-value');
-      setSegmentActive(themeSelector, newTheme);
-      applyTheme(newTheme);
-      StorageService.setSetting(LinguaFlow.STORAGE_KEYS.THEME, newTheme);
-      showSavedFeedback();
-    });
+    // Card Style toggle click handler
+    if (cardStyleToggle) {
+      cardStyleToggle.addEventListener('click', () => {
+        const isCurrentlyWhite = cardStyleToggle.classList.contains('white-card');
+        const newStyle = isCurrentlyWhite ? 'dark' : 'light';
+        setCardStyleToggleActive(newStyle);
+        StorageService.setSetting(LinguaFlow.STORAGE_KEYS.CARD_COLOR_STYLE, newStyle);
+        showSavedFeedback();
+      });
+    }
 
-    // System theme changes observer (only relevant if 'system' theme is active)
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', async () => {
-      const settings = await StorageService.getSettings();
-      if (settings.theme === 'system') {
-        applyTheme('system');
-      }
-    });
+    // Pin Card toggle click handler
+    if (pinCardToggle) {
+      pinCardToggle.addEventListener('click', () => {
+        const isActive = pinCardToggle.classList.contains('active');
+        const newState = !isActive;
+        setPinActive(newState);
+        StorageService.setSetting(LinguaFlow.STORAGE_KEYS.PIN_CARD, newState);
+        showSavedFeedback();
+      });
+    }
   }
 
   /**
